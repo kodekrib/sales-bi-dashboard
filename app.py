@@ -151,16 +151,61 @@ if filtered_data.empty:
     st.stop()
 
 kpis = analytics.calculate_sales_kpis(filtered_data)
+previous_kpis = None
+period_days = (pd.Timestamp(end_date) - pd.Timestamp(start_date)).days + 1
+previous_start = pd.Timestamp(start_date) - pd.Timedelta(days=period_days)
+previous_end = pd.Timestamp(start_date) - pd.Timedelta(days=1)
+if previous_start >= first_date:
+    previous_data = apply_filters(
+        sales_data,
+        previous_start,
+        previous_end,
+        region,
+        category,
+        payment_method,
+    )
+    previous_kpis = analytics.calculate_sales_kpis(previous_data)
+
+
+def metric_delta(key: str) -> dict[str, str]:
+    """Return a percentage delta when the previous period has a baseline."""
+    if previous_kpis is None or previous_kpis[key] == 0:
+        return {}
+    change = (kpis[key] - previous_kpis[key]) / abs(previous_kpis[key]) * 100
+    return {"delta": f"{change:+.1f}%", "delta_description": "vs previous period"}
+
+
 with st.container(horizontal=True):
-    st.metric("Total revenue", f"₦{kpis['total_revenue']:,.0f}", border=True)
-    st.metric("Total orders", f"{kpis['total_orders']:,}", border=True)
-    st.metric("Total profit", f"₦{kpis['total_profit']:,.0f}", border=True)
-    st.metric("Unique customers", f"{kpis['unique_customers']:,}", border=True)
+    st.metric(
+        ":blue[:material/payments:] Total revenue",
+        f"₦{kpis['total_revenue']:,.0f}",
+        **metric_delta("total_revenue"),
+        border=True,
+    )
+    st.metric(
+        ":green[:material/shopping_cart:] Total orders",
+        f"{kpis['total_orders']:,}",
+        **metric_delta("total_orders"),
+        border=True,
+    )
+    st.metric(
+        ":violet[:material/monitoring:] Total profit",
+        f"₦{kpis['total_profit']:,.0f}",
+        **metric_delta("total_profit"),
+        border=True,
+    )
+    st.metric(
+        ":orange[:material/groups:] Unique customers",
+        f"{kpis['unique_customers']:,}",
+        **metric_delta("unique_customers"),
+        border=True,
+    )
 st.caption(
-    "Revenue and profit include completed orders only; order and customer counts include all statuses."
+    "Revenue and profit include completed orders only; order and customer counts include all statuses. "
+    "Percentage changes compare the previous period when the dataset has a matching baseline."
 )
 
-trend_col, category_col = st.columns([1.5, 1], wrap=True)
+trend_col, category_col, region_col = st.columns(3, wrap=True)
 with trend_col:
     with st.card(
         "Sales trend",
@@ -170,7 +215,7 @@ with trend_col:
         st.plotly_chart(
             charts.sales_trend_chart(filtered_data),
             width="stretch",
-            config={"responsive": True, "displayModeBar": False},
+            config={"responsive": True},
             alt="Monthly revenue and profit trend for completed orders in the selected period",
         )
 with category_col:
@@ -182,35 +227,49 @@ with category_col:
         st.plotly_chart(
             charts.category_revenue_chart(filtered_data),
             width="stretch",
-            config={"responsive": True, "displayModeBar": False},
+            config={"responsive": True},
             alt="Completed-order revenue share across the selected product categories",
         )
-
-region_col, products_col, status_col = st.columns([1, 1, 1], wrap=True)
 with region_col:
     with st.card(
         "Regional performance",
         icon=":material/location_on:",
-        caption="Top regions by completed-order revenue",
+        caption="Select a bar to filter recent sales",
     ):
-        st.plotly_chart(
+        region_event = st.plotly_chart(
             charts.regional_revenue_chart(filtered_data),
             width="stretch",
-            config={"responsive": True, "displayModeBar": False},
+            config={"responsive": True},
+            on_select="rerun",
+            selection_mode="points",
+            key="regional_revenue_selection",
             alt="Highest-revenue Nigerian regions in the selected period",
         )
+
+selected_region = None
+if region_event.selection.points:
+    selected_region = region_event.selection.points[0].get("y")
+
+products_col, status_col, payment_col = st.columns(3, wrap=True)
 with products_col:
     with st.card(
         "Top products",
         icon=":material/emoji_events:",
-        caption="Ranked by completed-order revenue",
+        caption="Select a bar to filter recent sales",
     ):
-        st.plotly_chart(
+        product_event = st.plotly_chart(
             charts.top_products_chart(filtered_data),
             width="stretch",
-            config={"responsive": True, "displayModeBar": False},
+            config={"responsive": True},
+            on_select="rerun",
+            selection_mode="points",
+            key="top_products_selection",
             alt="Five products with the highest completed-order revenue",
         )
+selected_product = None
+if product_event.selection.points:
+    selected_product = product_event.selection.points[0].get("y")
+
 with status_col:
     with st.card(
         "Order status",
@@ -220,19 +279,44 @@ with status_col:
         st.plotly_chart(
             charts.order_status_chart(filtered_data),
             width="stretch",
-            config={"responsive": True, "displayModeBar": False},
+            config={"responsive": True},
             alt="Share of completed, pending, and cancelled orders in the selected data",
+        )
+with payment_col:
+    with st.card(
+        "Revenue by payment method",
+        icon=":material/account_balance_wallet:",
+        caption="Completed orders in the selected data",
+    ):
+        st.plotly_chart(
+            charts.payment_method_revenue_chart(filtered_data),
+            width="stretch",
+            config={"responsive": True},
+            alt="Recognised revenue by payment method in the selected data",
         )
 
 recent_col, insights_col = st.columns([1.5, 1], wrap=True)
 with recent_col:
+    detail_sales = filtered_data
+    active_filters = []
+    if selected_region:
+        detail_sales = detail_sales.loc[detail_sales["Region"].eq(selected_region)]
+        active_filters.append(selected_region)
+    if selected_product:
+        detail_sales = detail_sales.loc[detail_sales["Product"].eq(selected_product)]
+        active_filters.append(selected_product)
+    recent_caption = (
+        "Recent orders · " + " / ".join(active_filters)
+        if active_filters
+        else "Select a region or product bar to narrow this list"
+    )
     with st.card(
         "Recent sales",
         icon=":material/schedule:",
-        caption="Latest transactions in the selected data",
+        caption=recent_caption,
     ):
         recent_sales = (
-            filtered_data.sort_values("Order Date", ascending=False)
+            detail_sales.sort_values("Order Date", ascending=False)
             [["Order Date", "Order ID", "Customer Name", "Product", "Revenue", "Order Status"]]
             .head(6)
         )

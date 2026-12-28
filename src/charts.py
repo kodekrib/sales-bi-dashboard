@@ -152,6 +152,40 @@ def top_products_chart(data: pd.DataFrame, limit: int = 5) -> go.Figure:
     return figure
 
 
+def payment_method_revenue_chart(data: pd.DataFrame) -> go.Figure:
+    """Compare recognised revenue across payment methods."""
+    summary = (
+        _completed_orders(data)
+        .groupby("Payment Method", as_index=False)["Revenue"]
+        .sum()
+        .sort_values("Revenue")
+    )
+    if summary.empty:
+        return _empty_figure("No completed sales for this selection")
+
+    figure = px.bar(
+        summary,
+        x="Revenue",
+        y="Payment Method",
+        orientation="h",
+        text="Revenue",
+    )
+    figure.update_traces(
+        texttemplate="₦%{x:,.0f}",
+        textposition="outside",
+        cliponaxis=False,
+        hovertemplate="%{y}<br>Revenue: ₦%{x:,.2f}<extra></extra>",
+    )
+    figure.update_layout(
+        xaxis_title=None,
+        yaxis_title=None,
+        showlegend=False,
+        margin={"l": 8, "r": 30, "t": 8, "b": 8},
+    )
+    figure.update_xaxes(showticklabels=False, showgrid=False, zeroline=False)
+    return figure
+
+
 def order_status_chart(data: pd.DataFrame) -> go.Figure:
     """Show completed, pending, and cancelled transaction counts."""
     summary = (

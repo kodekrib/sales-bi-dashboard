@@ -1,18 +1,19 @@
 [theme]
-base = "light"
-primaryColor = "#176BFF"
-backgroundColor = "#F5F8FD"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#111C3A"
-borderColor = "#E3EAF5"
-chartCategoricalColors = ["#176BFF", "#13B978", "#FF9800", "#7C4DFF", "#08A6D6", "#E55381"]
 baseRadius = "0.75rem"
 metricValueFontSize = "1.6rem"
 showWidgetBorder = true
 paddingTop = "1rem"
 paddingBottom = "2rem"
 
-[theme.sidebar]
+[theme.light]
+primaryColor = "#176BFF"
+backgroundColor = "#F5F8FD"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#111C3A"
+borderColor = "#E3EAF5"
+chartCategoricalColors = ["#176BFF", "#13875E", "#D97706", "#7C4DFF", "#087E9C", "#C2416C"]
+
+[theme.light.sidebar]
 backgroundColor = "#101B35"
 secondaryBackgroundColor = "#172544"
 codeBackgroundColor = "#172544"
@@ -21,5 +22,27 @@ textColor = "#F2F6FF"
 borderColor = "#2A3A5E"
 primaryColor = "#3985FF"
 linkColor = "#A7C8FF"
+paddingTop = "1rem"
+paddingBottom = "1.5rem"
+
+[theme.dark]
+primaryColor = "#2864B8"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#121D30"
+codeBackgroundColor = "#121D30"
+textColor = "#E9EEF8"
+borderColor = "#253452"
+codeTextColor = "#D7E1F2"
+chartCategoricalColors = ["#76A9FF", "#34D399", "#FDBA74", "#B69CFF", "#67D4EF", "#FB88A7"]
+
+[theme.dark.sidebar]
+backgroundColor = "#070D18"
+secondaryBackgroundColor = "#101B2B"
+codeBackgroundColor = "#101B2B"
+codeTextColor = "#E9EEF8"
+textColor = "#E9EEF8"
+borderColor = "#253452"
+primaryColor = "#2864B8"
+linkColor = "#9EC5FF"
 paddingTop = "1rem"
 paddingBottom = "1.5rem"

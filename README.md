@@ -57,8 +57,10 @@ streamlit run app.py
 
 - Date, region, category, and payment method filters
 - Responsive dashboard layout with a one-click filter reset
+- Color-coded KPI cards with prior-period comparisons when available
 - Revenue, order, profit, and customer KPI summaries
-- Monthly revenue and profit trend, category mix, regional ranking, and top products
+- Six charts arranged in two responsive rows, including sales trend, category mix, regional and product rankings, order status, and payment method
+- Interactive chart selections that narrow the recent-sales table
 - Order status breakdown, recent transactions, and data-driven key insights
 - CSV download for the currently filtered transactions
 
